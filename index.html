@@ -246,6 +246,10 @@ h1{font-size:44px}
 #shareCv{display:block;margin:0 auto;height:min(40vh,420px);aspect-ratio:4/5;border-radius:24px;box-shadow:0 8px 0 rgba(31,45,58,.12),0 18px 36px rgba(31,45,58,.22)}
 #sEnd{gap:12px}#sEnd .stars:empty{display:none}#sEnd h2{font-size:34px}
 .btn.share{background:linear-gradient(#3ED57A,#22B45C);color:#fff;justify-content:center;gap:8px;box-shadow:0 6px 0 #178A45}.btn.share b{font-size:20px}
+.verb{border:0;background:none;font:500 12px Inter,sans-serif;color:var(--mute);padding:6px;align-self:center;margin-top:-6px}.verb b{color:var(--ui);font-weight:700}
+.notes{display:flex;flex-direction:column;gap:12px}.nv{background:#fff;border-radius:18px;padding:14px 16px;box-shadow:0 4px 0 #D5E3E1}.nv.cur{box-shadow:0 4px 0 #9ED3CC;border:2px solid var(--ui)}
+.nv h4{margin:0 0 6px;font:800 17px Outfit,sans-serif;display:flex;justify-content:space-between;align-items:center}.nv h4 small{font:500 12px Inter,sans-serif;color:var(--mute)}.nv h4 .new{font:800 11px Outfit,sans-serif;background:var(--pim);color:#fff;border-radius:8px;padding:2px 8px;margin-left:6px}
+.nv ul{margin:0;padding-left:18px;font-size:14px;line-height:1.45;color:var(--ink)}.nv li{margin:2px 0}
 </style>
 </head>
 <body>
@@ -298,6 +302,7 @@ h1{font-size:44px}
     <button class="dsum" id="bDaily"><span><b>Günlük görevler</b><span id="dSum">0/3</span></span><span class="dots" id="dDots"><i></i><i></i><i></i></span></button>
     <button class="btn primary" id="bStory"><span><b>Hikâye</b><span id="mStory">15 bölüm · 3 bölge</span></span><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
     <button class="btn sec" id="bEndless"><span><b>Sonsuz tırmanış</b><span id="mEndless">Henüz rekor yok</span></span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#178A86" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button>
+    <button class="verb" id="bVer"><span id="verTxt">Sürüm</span> · <b>Yenilikler</b></button>
   </section>
 
   <section class="sheet" id="shDaily" hidden><div class="panel" role="dialog" aria-label="Günlük görevler">
@@ -331,6 +336,11 @@ h1{font-size:44px}
     <div class="shtab" id="shopTab"><button data-t="r" class="on">Robotlar</button><button data-t="g">Güçler</button><button data-t="u">Geliştir</button><button data-t="s">Görünüm</button><button data-t="e">Elmas</button></div>
     <div class="shopg" id="shopG"></div>
     <p class="note" id="shopN" style="text-align:left;margin:0;font-size:13px">Satın aldığın güçler bir sonraki sonsuz tırmanışın başında kendiliğinden kullanılır.</p>
+  </div></section>
+
+  <section class="sheet" id="shNotes" hidden><div class="panel" role="dialog" aria-label="Yenilikler">
+    <div class="top"><h3>Yenilikler</h3><button class="icon x" aria-label="Kapat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="notesL" class="notes"></div>
   </div></section>
 
   <section class="sheet" id="shSettings" hidden><div class="panel" role="dialog" aria-label="Ayarlar">
@@ -1791,8 +1801,8 @@ function drawGarage(){
   if(G0slash>0){G0slash-=.016;requestAnimationFrame(drawGarage)}
 }
 function openSheet(id){closeSheets();$(id).hidden=false;if(id==='shGarage')drawGarage();if(id==='shDaily')renderDaily()}
-function closeSheets(){for(const id of ['shDaily','shGarage','shSettings','shFeedback','shShop'])$(id).hidden=true}
-for(const id of ['shDaily','shGarage','shSettings','shFeedback','shShop']){$(id).addEventListener('click',e=>{if(e.target.id===id||e.target.closest('.x')){closeSheets();updateMenu()}})}
+function closeSheets(){for(const id of ['shDaily','shGarage','shSettings','shFeedback','shShop','shNotes'])$(id).hidden=true}
+for(const id of ['shDaily','shGarage','shSettings','shFeedback','shShop','shNotes']){$(id).addEventListener('click',e=>{if(e.target.id===id||e.target.closest('.x')){closeSheets();updateMenu()}})}
 
 // ---------- ekranlar ----------
 function fmt(t){const m=Math.floor(t/60),s=t%60;return String(m).padStart(2,'0')+':'+s.toFixed(1).padStart(4,'0')}
@@ -1965,12 +1975,25 @@ function frame(now){
   if(playing){render(Math.min(1,acc/DT));}
   else if(dirty&&mode!=='menu'){render();dirty=false}
   if(showFps){fpsN++;if(now-fpsT>500){txt(E.fps,Math.round(fpsN*1000/(now-fpsT))+' FPS · '+(quality?'yüksek':'tasarruf')+' kalite');fpsN=0;fpsT=now}}
-  if(mode==='menu'&&!$('sMenu').hidden&&$('shGarage').hidden&&$('shSettings').hidden&&$('shDaily').hidden&&$('shFeedback').hidden&&$('shShop').hidden)drawHero(now);
+  if(mode==='menu'&&!$('sMenu').hidden&&$('shGarage').hidden&&$('shSettings').hidden&&$('shDaily').hidden&&$('shFeedback').hidden&&$('shShop').hidden&&$('shNotes').hidden)drawHero(now);
   if(now-musicT>100){musicT=now;musicTick()}
   requestAnimationFrame(frame);
 }
 $('tFps').onclick=()=>{showFps=!showFps;$('fps').hidden=!showFps;updateMenu()};
 $('bGarage').onclick=()=>openSheet('shGarage');
+// ---------- sürüm ve güncelleme notları ----------
+const APP_VER='1.4.0',NOTES=[
+  {v:'1.4.0',d:'19 Aralık 2026',i:['Sürüm bilgisi ve bu yenilikler ekranı','Roket bitince önündeki yol temizlenir, kısa süre korunursun','Yan duvarlar daha koyu ve canlı','Mağazada yazı taşmaları düzeltildi']},
+  {v:'1.3.0',d:'18 Aralık 2026',i:['Mağaza: güçler, kalıcı geliştirmeler, izler ve renkler','Robotlar artık mağazada; 5 yeni premium robot (Ejder Meka, Astronot, Kristal, Siber Ninja, Kraliyet)','Gizli ürünler çıkaran hediye kutusu ve sürpriz kutu','Sonsuzda 3 elmasla devam et + 3-2-1 geri sayım','5 yeni müzik: Retro 8-bit, Rüya pop, Tropik house, Uzay yolculuğu, Robot funk','Paylaşılabilir skor kartı (WhatsApp ile paylaş)']},
+  {v:'1.2.0',d:'18 Aralık 2026',i:['Yeni engeller: testere, drone, kıskaç kol, zikzak, lazer kapısı ve merdiveni','Gece çıkan canavar robot','Roket alınınca kendiliğinden uçar, rüzgar efektleri','Duvara inişte toz efekti','Yeni güçler: Altın ×2, Hayalet, Mini; süreli kalkan','HD ve 3B görünüm, yeni ana menü']},
+  {v:'1.1.0',d:'18 Aralık 2026',i:['Müzik ilk dokunuşta başlar','Daha hızlı başlangıç, 10.000 m süper hız','Elmaslar ve altın sistemi, yeni robotlar','Performans iyileştirmeleri']},
+  {v:'1.0.0',d:'18 Aralık 2026',i:['Ters Dünya telefonda yayında!']}];
+function renderNotes(){const seen=best.seenVer;$('notesL').innerHTML=NOTES.map((n,i)=>`<div class="nv${i===0?' cur':''}"><h4><span>Sürüm ${n.v}${i===0&&seen!==APP_VER?'<span class="new">YENİ</span>':''}</span><small>${n.d}</small></h4><ul>${n.i.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('')}
+$('verTxt').textContent='Sürüm '+APP_VER;
+$('bVer').onclick=()=>{openSheet('shNotes');renderNotes();best.seenVer=APP_VER;save()};
+// güncellemeden sonra ilk açılışta notlar bir kez kendiliğinden gösterilir
+function maybeNotes(){if(best.seenVer!==APP_VER&&mode==='menu'&&!$('sMenu').hidden&&$('shNotes').hidden){const first=!best.seenVer&&!(best.coins|0)&&!best.endless&&!Object.keys(best.levels||{}).length;if(first){best.seenVer=APP_VER;save();return}openSheet('shNotes');renderNotes();best.seenVer=APP_VER;save()}}
+setTimeout(maybeNotes,900);
 // ---------- mağaza ----------
 const SHOP=[
   {id:'shield',t:'g',n:'Kalkanla başla',d:'10 sn kalkanla başlarsın',p:120,cur:'c',ic:'shield',max:5},
