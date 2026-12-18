@@ -226,6 +226,12 @@ h1{font-size:44px}
 .sitem .buy canvas{width:20px;height:20px}
 .sitem .ic.big{width:100%;height:120px;background:radial-gradient(circle at 50% 60%,#fff,#EAF3F2)}.sitem .ic.big canvas{width:96px;height:110px}.sitem.rb.r3 .ic.big{background:radial-gradient(circle at 50% 60%,#FFF6D6,#F3E2B0)}.sitem.rb.r2 .ic.big{background:radial-gradient(circle at 50% 60%,#F4F0FF,#DED6FA)}
 .sitem .rar{font:800 11px Outfit,sans-serif;letter-spacing:.02em;text-transform:uppercase}.sitem.r2{box-shadow:0 5px 0 #CFC6F2}.sitem.r3{box-shadow:0 5px 0 #F1D68A;background:linear-gradient(#FFFBEF,#fff 40%)}
+#shShop .top{flex-wrap:wrap;row-gap:8px}#shShop .shopw{order:3;width:100%;margin:0;justify-content:flex-start}
+.shtab{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}.shtab button{padding:0 2px;font-size:clamp(11px,3.4vw,14px);white-space:nowrap;letter-spacing:-.01em}
+.shopg{grid-template-columns:repeat(2,minmax(0,1fr))}.sitem{min-width:0}.sitem b,.sitem p{overflow-wrap:anywhere}.sitem b{padding-right:4px}
+.sitem .buy{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px;min-width:0}.sitem .buy canvas{flex:none}
+.sitem .rar{line-height:1.2;padding-right:56px}.sitem.rb .rar{padding-right:0}.sitem.rb .own{top:16px;right:16px}
+@media (max-width:360px){.sitem{padding:10px}.sitem b{font-size:15px}.sitem .buy{font-size:14px}}
 .sitem.bought{animation:pop .35s}@keyframes pop{50%{transform:scale(1.05)}}
 #sMenu.mt-konsol .wallet span{cursor:pointer}
 .cont{position:absolute;inset:0;z-index:6;background:rgba(15,22,40,.55);display:flex;align-items:center;justify-content:center;padding:24px;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}.cont[hidden]{display:none}
@@ -876,7 +882,15 @@ function autoRocket(){
 function endBoost(){
   const safe=s=>{for(let y=G.y;y>G.y-G.speed*.9;y-=6)if(!solid(s,y))return false;return !G.L.spikes.some(o=>o.s===s&&o.b>G.y-G.speed*.9&&o.a<G.y+20)&&!G.L.lasers.some(l=>(s?l.x1>300:l.x0<90)&&l.y>G.y-G.speed*.9&&l.y<G.y+20)&&!G.L.mons.some(m=>m.s===s&&m.y+70>G.y-G.speed*.9&&m.y-70<G.y+20)&&!G.L.drones.some(o=>o.s===s&&o.y+o.r+30>G.y-G.speed*.9&&o.y-o.r-30<G.y+20)&&!G.L.arms.some(o=>o.s===s&&o.y>G.y-G.speed*.9&&o.y<G.y+30)};
   const s=safe(0)?0:safe(1)?1:solid(0,G.y)?0:1;
-  G.from=1-s;G.side=s;G.state='fly';G.vx=0;G.inv=.6;
+  G.from=1-s;G.side=s;G.state='fly';G.vx=0;G.inv=1.6;
+  // roket bitince önündeki ~1,4 sn'lik yol temizlenir; Pim inip toparlanana kadar korunur
+  clearZone(G.y-Math.max(320,G.speed*1.4),G.y+60,true);
+}
+function clearZone(a,b,fx){
+  const inR=y=>y>a&&y<b,pf=o=>{if(fx)burst(W/2+(o.s===1?120:o.s===0?-120:0),o.y??((o.a+o.b)/2),5,i=>i&1?'#fff':'#B9C6E8',180,.35)};
+  const keep=(arr,f)=>arr.filter(o=>{const k=f(o);if(!k)pf(o);return k});
+  G.L.spikes=keep(G.L.spikes,o=>!(o.b>a&&o.a<b));G.L.lasers=keep(G.L.lasers,o=>!inR(o.y));G.L.saws=keep(G.L.saws,o=>!inR(o.y));G.L.drones=keep(G.L.drones,o=>!(o.y+o.r>a&&o.y-o.r<b));
+  G.L.arms=keep(G.L.arms,o=>!inR(o.y));G.L.mons=keep(G.L.mons,o=>!(o.y>a-80&&o.y<b+80));G.L.pads=G.L.pads.filter(o=>!(o.b>a&&o.a<b));G.L.gaps=G.L.gaps.map(l=>l.filter(g=>!(g.b+(g.m||0)>a&&g.a-(g.m||0)<b)));
 }
 function gotCoin(o){
   o.got=true;const cv=G.gold2>0?2:1;G.coins+=cv;best.coins=(best.coins|0)+cv;if(cv>1)G.rings.push({x:o.x,y:o.y-14,l:.45,k:'txt',txt:'+2'});
@@ -918,9 +932,7 @@ function showCont(){
 function endCont(){clearTimeout(contT);$('cont').hidden=true;if(G&&G.waitCont){G.waitCont=0;finish()}}
 function doCont(){
   if(!G||!G.waitCont||(best.gems|0)<3)return;clearTimeout(contT);best.gems-=3;save();$('cont').hidden=true;G.waitCont=0;G.conts=(G.conts|0)+1;
-  const a=G.y-420,b=G.y+140,inR=y=>y>a&&y<b;
-  G.L.spikes=G.L.spikes.filter(o=>!(o.b>a&&o.a<b));G.L.lasers=G.L.lasers.filter(o=>!inR(o.y));G.L.saws=G.L.saws.filter(o=>!inR(o.y));G.L.drones=G.L.drones.filter(o=>!inR(o.y));
-  G.L.arms=G.L.arms.filter(o=>!inR(o.y));G.L.mons=G.L.mons.filter(o=>!(o.y>a-80&&o.y<b+80));G.L.pads=G.L.pads.filter(o=>!(o.b>a&&o.a<b));G.L.gaps=G.L.gaps.map(l=>l.filter(g=>!(g.b+(g.m||0)>a&&g.a-(g.m||0)<b)));
+  clearZone(G.y-420,G.y+140,false);
   G.state='wall';G.dead=0;G.eat=null;G.vx=0;G.x=attachX(G.side);G.px=G.x;G.py=G.y;G.ang=G.side?-Math.PI/2:Math.PI/2;G.trail=[];G.sy=1;G.sv=0;G.buf=0;G.inv=1.2;G.cd=3;G.shake=0;
   sfx.power();haptic(20)}
 $('contGo').onclick=doCont;$('contEnd').onclick=endCont;
@@ -1326,7 +1338,7 @@ function slashFx(x,y){
 // [metre, üst renk, alt renk]
 const SKY=[[0,'#C9DFF0','#FFD3BC'],[300,'#D3E7F4','#FBEADF'],[700,'#C6E2F4','#EEF7F8'],[1100,'#D2E5F1','#F6F0E2'],[1400,'#E2D9EA','#FCDDC2'],[1700,'#AFA9D2','#F6A98E'],[2000,'#4E4D7E','#B98CA8'],[2300,'#1B1F36','#352F52'],[2700,'#07090F','#121626']].map(([m,a,b])=>[m,rgb(a).split(',').map(Number),rgb(b).split(',').map(Number)]);
 const lerpC=(a,b,k)=>a.map((v,i)=>Math.round(v+(b[i]-v)*k));
-const WALL_L=rgb('#BCD8E0').split(',').map(Number),WALL_D=[43,51,70],EDGE_L=rgb('#8FBAC6').split(',').map(Number),EDGE_D=[78,92,120];
+const WALL_L=rgb('#8EC3D2').split(',').map(Number),WALL_D=[43,51,70],EDGE_L=rgb('#4E95AA').split(',').map(Number),EDGE_D=[78,92,120];
 let sky={m:-1,top:[201,223,240],bot:[255,211,188],dk:0,wall:'#BCD8E0',edge:'#8FBAC6',txt:'#9A6A00',grad:null,gh:0,gc:null};
 function skyAt(m){
   m=Math.max(0,m);if(Math.abs(m-sky.m)<3)return sky;
@@ -1380,10 +1392,10 @@ let wallCache={k:-1};
 function wallCols(sk){
   const k=Math.round(sk.dk*40)/40;if(wallCache.k===k)return wallCache;
   return wallCache={k,edgeC:sk.edge,
-    glassBase:mixc('#DCECF0',[36,44,62],k),glassTile:mixc('#C4DFE6',[50,60,82],k),glassHi:`rgba(255,255,255,${.75-.55*k})`,
-    mortar:mixc('#A9C9D2',[30,36,52],k),brick:mixc('#C9E0E6',[52,62,84],k),brickHi:`rgba(255,255,255,${.5-.4*k})`,
-    bambooBg:mixc('#D9E9DC',[30,40,44],k),bamboo:mixc('#B7D6BE',[52,72,66],k),bambooNode:mixc('#8DB79A',[78,104,92],k),
-    neonBase:mixc('#CFE3E8',[32,40,58],k),neon:`rgba(23,${138+60*k|0},${134+60*k|0},${.75+.25*k})`,neonGlow:`rgba(95,211,176,${.12+.3*k})`,rivet:mixc('#9DBEC7',[70,84,110],k)};
+    glassBase:mixc('#8FC4D4',[30,40,62],k),glassTile:mixc('#6FB2C8',[44,58,86],k),glassHi:`rgba(255,255,255,${.7-.5*k})`,
+    mortar:mixc('#7FAFBE',[30,36,52],k),brick:mixc('#A2CBD7',[52,62,84],k),brickHi:`rgba(255,255,255,${.5-.4*k})`,
+    bambooBg:mixc('#AFD6B8',[30,40,44],k),bamboo:mixc('#86C095',[52,72,66],k),bambooNode:mixc('#5E9C70',[78,104,92],k),
+    neonBase:mixc('#9CC9D6',[32,40,58],k),neon:`rgba(23,${138+60*k|0},${134+60*k|0},${.75+.25*k})`,neonGlow:`rgba(95,211,176,${.12+.3*k})`,rivet:mixc('#6C9DAC',[70,84,110],k)};
 }
 // cam panel karosu: renk/gece seviyesi değişince bir kez çizilir, sonra kopyalanır
 const glassCache={};
