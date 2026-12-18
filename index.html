@@ -724,7 +724,7 @@ function newGame(m,li){
   G={m,L:{gaps:[L.gaps[0].map(o=>({...o})),L.gaps[1].map(o=>({...o}))],spikes:L.spikes.map(o=>({...o})),lasers:L.lasers.map(o=>({...o})),pads:(L.pads||[]).map(o=>({...o})),bats:L.bats.map(b=>({x:b[0],y:b[1],got:false})),cps:L.cps.slice(),pows:L.pows.map(p=>({...p,got:false})),exit:L.exit},
      t:0,x:WALL+PR,y:0,side:0,state:'wall',vx:0,ang:Math.PI/2,from:0,cp:{y:0,s:0},cpIdx:-1,bats:0,dead:0,parts:[],puffs:[],windT:0,trail:[],rings:[],
      speed:L.speed,cursor:-330,won:false,hintT:3,buf:0,coy:0,sy:1,sv:0,shake:0,inv:0,shield:0,magnet:0,gold2:0,ghost:0,mini:0,powT:0,boostT:0,slow:0,wt:0,combo:0,comboT:0,bonus:0,zone:L.zone||0,spd:L.speed,padT:0,onPad:false,near:0,hitSlow:0,flow:0,flipN:0,lastFlip:-9,squint:0,aw:0,av:0,passed:false,coins:0,cgrp:{},cgId:0,coinChain:0,coinChainT:0};
-  G.L.coins=[];G.L.dias=[];G.L.saws=[];G.L.mons=[];G.L.drones=[];G.L.arms=[];G.L.gifts=[];G.giftN=0;G.obsMul=null;G.nextMon=-rnd(24500,26500); /* canavar yalnız karanlıkta: gece ~2300 m'de başlar */G.eat=null;G.gems=0;G.nextDia=-40000;
+  G.L.coins=[];G.L.dias=[];G.L.saws=[];G.L.mons=[];G.L.drones=[];G.L.arms=[];G.L.gifts=[];G.giftN=0;G.L.rains=[];G.nextRain=-rnd(2500,3500);G.cSpawn=0;G.obsMul=null;G.nextMon=-rnd(24500,26500); /* canavar yalnız karanlıkta: gece ~2300 m'de başlar */G.eat=null;G.gems=0;G.nextDia=-40000;
   if(m==='endless'){coinPattern(-300,-90,()=>.1);genAhead();G.revived=0}else storyCoins(L);
   $('bnTag').textContent=m==='story'?LEVELS[lvl].name.split(' · ')[0]:'Sonsuz tırmanış';
   $('bnName').textContent=m==='story'?'Bölüm '+(lvl+1):(best.endH?'Rekor: '+best.endH+' m':'Ne kadar yükseğe?');
@@ -745,17 +745,17 @@ function rnd(a,b){return a+Math.random()*(b-a)}
 function coinPattern(lo,hi,R){
   // lo < hi (lo daha yukarıda). Uygun boşlukta rastgele ama mantıklı bir dizilim
   const room=hi-lo;if(room<70)return;
-  const r=R(),id=++G.cgId,mid=lo+room/2,add=(x,y)=>{G.L.coins.push({x,y,got:false,g:id});G.cgrp[id]=(G.cgrp[id]||0)+1};
+  const r=R(),id=++G.cgId,mid=lo+room/2,add=(x,y)=>{G.L.coins.push({x,y,got:false,g:id});G.cgrp[id]=(G.cgrp[id]||0)+1;G.cSpawn=(G.cSpawn|0)+1};
   if(r<.34&&room>=110){ // çapraz: karşı duvara geçerken toplanır
-    const n=room>170?5:4,dir=R()<.5?1:-1,dy=Math.min(room-40,26*n);
+    const n=room>200?6:room>150?5:4,dir=R()<.5?1:-1,dy=Math.min(room-40,26*n);
     for(let i=0;i<n;i++){const k=i/(n-1),x=attachX(0)+36+k*(attachX(1)-attachX(0)-72);add(dir>0?x:W-x,mid+dy/2-k*dy)}
   }else if(r<.62){ // duvar boyunca üst üste
-    const sd=R()<.5?0:1,n=room>140&&R()<.6?3:2,x=attachX(sd);
+    const sd=R()<.5?0:1,n=room>175?4:room>120?3:2,x=attachX(sd);
     const ys=[...Array(n)].map((_,i)=>mid+(i-(n-1)/2)*34);
     if(!ys.every(y=>(G.L.gaps[sd]||[]).every(g=>y<g.a-(g.m||0)-20||y>g.b+(g.m||0)+20)))return;
     ys.forEach(y=>add(x,y));
   }else{ // yan yana: havada
-    const n=R()<.5?3:2;for(let i=0;i<n;i++)add(W/2+(i-(n-1)/2)*44,mid);
+    const n=R()<.35?4:3;for(let i=0;i<n;i++)add(W/2+(i-(n-1)/2)*42,mid);
   }
 }
 function storyCoins(L){
@@ -788,12 +788,16 @@ function genAhead(){
   while(G.cursor>top){
     if(G.cursor-420<G.nextDia){ // ilk elmas 4000 m'de, sonra her 2000 m'de bir; etrafı engelsiz
       const dy=Math.min(G.nextDia,G.cursor-170);G.L.dias.push({x:W/2,y:dy,got:false});G.cursor=dy-270;G.nextDia-=20000;continue}
+    if(G.cursor-460<G.nextRain){ // altın yağmuru: engelsiz bölgede zikzak altın dizisi (~her 450-650 m)
+      const top=G.cursor-480,id=++G.cgId;G.L.rains.push({y:G.cursor-30});
+      for(let i=0;i<16;i++){const y=G.cursor-50-i*26,ph=(i%8)/7,x=attachX(0)+28+((Math.floor(i/8)%2)?1-ph:ph)*(attachX(1)-attachX(0)-56);G.L.coins.push({x,y,got:false,g:id});G.cgrp[id]=(G.cgrp[id]||0)+1;G.cSpawn=(G.cSpawn|0)+1}
+      G.cursor=top;G.nextRain=G.cursor-rnd(4500,6500)*(1-.1*upL('coin'));continue}
     if(G.cursor-320<G.nextMon){ // canavar robot: duvara yapışık, belirli aralıklarla
       const my=G.cursor-200,ms=Math.random()<.5?0:1;G.L.mons.push({s:ms,y:my,o:0});G.cursor=my-230;
       G.nextMon=G.cursor-rnd(6500,9000)+Math.min(2000,-G.cursor/20);continue}
     const k=Math.min(1,(-G.cursor)/6000);
     const prevC=G.cursor;G.cursor-=rnd(230,380)-k*60;
-    if(Math.random()<.6+.08*upL('coin'))coinPattern(G.cursor+20,prevC-140,Math.random);
+    if(Math.random()<.88+.04*upL('coin'))coinPattern(G.cursor+20,prevC-140,Math.random);
     const s=Math.random()<.5?0:1,len=rnd(110,180)+k*25,type=pickObs(k),a=G.cursor-len,b=G.cursor;
     const LZ=(y,sd,o)=>G.L.lasers.push(Object.assign({y,x0:sd?190:WALL,x1:sd?W-WALL:200,p:0},o||{}));
     if(type==='gap'){if(k>.4&&Math.random()<.4){G.L.gaps[s].push({a:a-30,b:b-30,m:40+k*15,f:1.6+k*.6,ph:rnd(0,6)});G.cursor-=80}else G.L.gaps[s].push({a,b})}
@@ -822,7 +826,7 @@ function genAhead(){
   }
   const low=G.y+H;
   G.L.gaps=G.L.gaps.map(l=>l.filter(g=>g.a<low));
-  G.L.spikes=G.L.spikes.filter(o=>o.a<low);G.L.lasers=G.L.lasers.filter(o=>o.y-(o.m||0)<low);G.L.bats=G.L.bats.filter(o=>o.y<low);G.L.pows=G.L.pows.filter(o=>o.y<low);G.L.pads=G.L.pads.filter(o=>o.a<low);G.L.coins=G.L.coins.filter(o=>o.y<low);G.L.dias=G.L.dias.filter(o=>o.y<low);G.L.saws=G.L.saws.filter(o=>o.y<low);G.L.mons=G.L.mons.filter(o=>o.y-90<low);G.L.gifts=G.L.gifts.filter(o=>o.y<low);G.L.drones=G.L.drones.filter(o=>o.y-o.r-30<low);G.L.arms=G.L.arms.filter(o=>o.y-20<low);
+  G.L.spikes=G.L.spikes.filter(o=>o.a<low);G.L.lasers=G.L.lasers.filter(o=>o.y-(o.m||0)<low);G.L.bats=G.L.bats.filter(o=>o.y<low);G.L.pows=G.L.pows.filter(o=>o.y<low);G.L.pads=G.L.pads.filter(o=>o.a<low);G.L.coins=G.L.coins.filter(o=>o.y<low);G.L.dias=G.L.dias.filter(o=>o.y<low);G.L.saws=G.L.saws.filter(o=>o.y<low);G.L.mons=G.L.mons.filter(o=>o.y-90<low);G.L.gifts=G.L.gifts.filter(o=>o.y<low);G.L.rains=G.L.rains.filter(o=>{if(!o.sh&&G.y<o.y){o.sh=1;G.rings.push({x:W/2,y:o.y-120,l:.6,k:'txt',txt:'Altın yağmuru!'});sfx.coin()}return o.y<low});G.L.drones=G.L.drones.filter(o=>o.y-o.r-30<low);G.L.arms=G.L.arms.filter(o=>o.y-20<low);
 }
 function laserOn(l,t){return !l.p||((t+(l.ph||0))%l.p)<l.p*.55}
 function laserY(l,t){return l.m?l.y+Math.sin(t*(l.f||2.2)+(l.ph||0))*l.m:l.y}
@@ -1132,7 +1136,7 @@ function step(){
   for(const o of G.L.coins){
     if(o.got)continue;
     if(G.magnet>0){const d=Math.hypot(G.x-o.x,G.y-o.y);if(d<260){const k=Math.min(1,DT*(9+(260-d)/20));o.x+=(G.x-o.x)*k;o.y+=(G.y-o.y)*k}}
-    if(Math.hypot(G.x-o.x,G.y-o.y)<HIT+16+(SAM()?10:0))gotCoin(o);
+    if(Math.hypot(G.x-o.x,G.y-o.y)<HIT+20+(SAM()?10:0))gotCoin(o);
   }
   for(const p of G.L.gifts)if(!p.got&&Math.hypot(G.x-p.x,G.y-p.y)<HIT+24){p.got=true;openGift(p)}
   for(const p of G.L.pows)if(!p.got&&Math.hypot(G.x-p.x,G.y-p.y)<HIT+20+(SAM()?14:0)){if(SAM())slashFx(p.x,p.y);gotPow(p)}
@@ -1982,7 +1986,8 @@ function frame(now){
 $('tFps').onclick=()=>{showFps=!showFps;$('fps').hidden=!showFps;updateMenu()};
 $('bGarage').onclick=()=>openSheet('shGarage');
 // ---------- sürüm ve güncelleme notları ----------
-const APP_VER='1.4.0',NOTES=[
+const APP_VER='1.4.1',NOTES=[
+  {v:'1.4.1',d:'19 Aralık 2026',i:['Yolda çok daha fazla altın: daha sık ve daha uzun altın dizileri','Yeni: Altın yağmuru! Yaklaşık her 500 metrede engelsiz zikzak altın bölgesi','Altın toplamak biraz daha kolay (toplama alanı genişledi)']},
   {v:'1.4.0',d:'19 Aralık 2026',i:['Sürüm bilgisi ve bu yenilikler ekranı','Roket bitince önündeki yol temizlenir, kısa süre korunursun','Yan duvarlar daha koyu ve canlı','Mağazada yazı taşmaları düzeltildi']},
   {v:'1.3.0',d:'18 Aralık 2026',i:['Mağaza: güçler, kalıcı geliştirmeler, izler ve renkler','Robotlar artık mağazada; 5 yeni premium robot (Ejder Meka, Astronot, Kristal, Siber Ninja, Kraliyet)','Gizli ürünler çıkaran hediye kutusu ve sürpriz kutu','Sonsuzda 3 elmasla devam et + 3-2-1 geri sayım','5 yeni müzik: Retro 8-bit, Rüya pop, Tropik house, Uzay yolculuğu, Robot funk','Paylaşılabilir skor kartı (WhatsApp ile paylaş)']},
   {v:'1.2.0',d:'18 Aralık 2026',i:['Yeni engeller: testere, drone, kıskaç kol, zikzak, lazer kapısı ve merdiveni','Gece çıkan canavar robot','Roket alınınca kendiliğinden uçar, rüzgar efektleri','Duvara inişte toz efekti','Yeni güçler: Altın ×2, Hayalet, Mini; süreli kalkan','HD ve 3B görünüm, yeni ana menü']},
