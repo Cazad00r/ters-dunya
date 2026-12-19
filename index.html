@@ -579,7 +579,7 @@ function resize(){
   dpr=Math.min(window.devicePixelRatio||1,quality?3:2);
   try{makeDepth()}catch(e){depthCv=null}
   cv.width=Math.round(cssW*dpr);cv.height=Math.round(vh*dpr);
-  makeDots();dirty=true;
+  dirty=true;
   sizeHero();
 }
 let rT=0;addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(resize,120)});
@@ -1881,9 +1881,7 @@ function drawMon(c,m,t){
 }
 function drawWorld(c,camY,h,g,t,zone=0,m=0){
   const sk=drawSky(c,camY,h,t,m);
-  const off=((-camY*.5)%22+22)%22;
-  if(dotPat&&c===ctx){c.save();c.translate(0,off-22);c.fillStyle=dotPat;c.fillRect(0,0,W,h+22);c.restore()}
-  else{c.fillStyle='rgba(31,45,58,.07)';for(let y=off-22;y<h;y+=22)for(let x=11;x<W;x+=22)c.fillRect(x,y,1.6,1.6)}
+  // arka plan nokta deseni kaldırıldı (kullanıcı: daha net ve pürüzsüz görünsün)
   c.save();c.translate(0,-camY);
   const y0=camY-20,y1=camY+h+20;
   for(const s of [0,1]){
@@ -2609,7 +2607,8 @@ function frame(now){
 $('tFps').onclick=()=>{showFps=!showFps;$('fps').hidden=!showFps;updateMenu()};
 $('bGarage').onclick=()=>openSheet('shGarage');
 // ---------- sürüm ve güncelleme notları ----------
-const APP_VER='1.10.0',NOTES=[
+const APP_VER='1.10.1',NOTES=[
+  {v:'1.10.1',d:'19 Aralık 2026',i:['Arka plandaki küçük nokta deseni kaldırıldı: gökyüzü artık daha net ve pürüzsüz']},
   {v:'1.10.0',d:'19 Aralık 2026',i:['Yeni: Harf avı! Sonsuz modda R-O-B-O-T harflerini topla, hepsi bir günde: +300 altın ve +1 elmas (Bugün panelinde)','Yeni: Mükemmel dokunuş! Engelden hemen önce son anda dönersen "Mükemmel!" ve ekstra altın, art arda yaparsan büyür','Rekor kırınca gökyüzünde havai fişek gösterisi','Robot sesleri: robotlar rekorda, kıl payında, elmasta ve düşünce kendi bip-bop sesleriyle tepki veriyor','Hız ışığı: hızlandıkça ekran kenarlarında renkli ışık ve akan çizgiler','Yaşayan menü: ana menüde Robot Evi\'ndeki diğer robotların da tırmanıyor, el sallıyor ve uyukluyor']},
   {v:'1.9.0',d:'19 Aralık 2026',i:['Mini ve Şişirici boyutunda robotun ayakları artık duvara tam değiyor','Giriş ödülü ekranı: ödülü aldıktan sonra yeşil "Oyuna devam et" butonu, "Yarın yine gel" yazısı butonun üstünde','Giriş ödülü ekranının sağ üstüne kapatma (çarpı) butonu eklendi']},
   {v:'1.8.0',d:'19 Aralık 2026',i:['Robot fiyatları dengelendi: Volt 500, Kraliyet 12.000 altın (önceden 800 ve 25.000)','Daha çok elmas: günlük 3 görev bitince +1 elmas, bir bölümde ilk kez 3 yıldız alınca +1 elmas','Robot Evi\'nde kaydırma düzeldi: parmakla ya da fareyle sağa sola kaydır, oklarla da geçebilirsin','Yeni: 7 günlük giriş ödülleri, 7. gün gizemli kutu','Yeni: 24 başarım ve rozet; Robot Evi > Rozetler','Yeni: Haftalık görev zinciri, 5 adım; sonunda 3 elmas ve gizemli kutu']},
